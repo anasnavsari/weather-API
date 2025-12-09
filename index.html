@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather App</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      background: #f6f7f9;
+      color: #333;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    #container {
+      max-width: 500px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 15px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    #output {
+      background: #eef1f5;
+      padding: 15px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+    }
+  </style>
+
+</head>
+<body>
+
+  <div id="container">
+    <h1>Weather App</h1>
+
+    <!-- 🔍 Search Box -->
+    <input type="text" id="cityInput" placeholder="Enter city name (e.g. Surat, Delhi, Dubai)" />
+
+    <button id="loadWeather">Get Weather</button>
+
+    <pre id="output">Type a city name and click the button.</pre>
+  </div>
+
+  <script>
+    document.getElementById("loadWeather").addEventListener("click", getWeather);
+    const output = document.getElementById("output");
+
+    async function getWeather() {
+      const city = document.getElementById("cityInput").value.trim();
+
+      if (!city) {
+        output.textContent = "Please enter a city name.";
+        return;
+      }
+
+      output.textContent = "🔎 Searching city...";
+
+      try {
+        // 1️⃣ Convert city name → latitude & longitude
+        const geoUrl =
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&format=json`;
+
+        const geoResponse = await fetch(geoUrl);
+        const geoData = await geoResponse.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          output.textContent = "❌ City not found. Try another name.";
+          return;
+        }
+
+        const place = geoData.results[0];
+        const latitude = place.latitude;
+        const longitude = place.longitude;
+
+        output.textContent =
+          `Found: ${place.name}, ${place.country}\nLatitude: ${latitude.toFixed(2)}  Longitude: ${longitude.toFixed(2)}\n\nLoading weather...`;
+
+        // 2️⃣ Get weather using latitude & longitude
+        const weatherUrl =
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=rain,temperature_2m,wind_speed_10m,is_day&timezone=auto`;
+
+        const response = await fetch(weatherUrl);
+        const data = await response.json();
+
+        const current = data.current;
+
+        output.textContent =
+          `Weather for ${place.name}, ${place.country}
+
+Time: ${current.time}
+Temperature: ${current.temperature_2m}°C
+Rain: ${current.rain} mm
+Wind Speed: ${current.wind_speed_10m} m/s
+Day/Night: ${current.is_day ? "Day" : "Night"} `;
+      } catch (error) {
+        output.textContent = "❌ Error fetching weather data.";
+      }
+    }
+  </script>
+
+</body>
+</html>
